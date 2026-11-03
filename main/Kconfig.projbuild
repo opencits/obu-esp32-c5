@@ -68,4 +68,18 @@ menu "OBU-ESP32 Configuration"
         default 26
         help
             GPIO number where the LED strip is connected
+
+    config ANTENNA_SWITCH_PIN
+        int "Antenna switch GPIO (-1 = none)"
+        range -1 ENV_GPIO_OUT_RANGE_MAX
+        default -1
+        help
+            GPIO driving an RF antenna-switch chip (Waveshare ESP32-C5-Zero: GPIO26).
+
+    config ANTENNA_EXTERNAL
+        bool "Select external antenna"
+        depends on ANTENNA_SWITCH_PIN >= 0
+        default n
+        help
+            Drive the antenna-switch pin high (external IPEX connector) instead of low (onboard antenna).
 endmenu

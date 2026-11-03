@@ -1,0 +1,13 @@
+# Waveshare ESP32-C5-Zero overlay on top of the repo's full sdkconfig.
+# Build: see skills/build_deploy.md ("Waveshare ESP32-C5-Zero").
+CONFIG_HW_VARIANT="c5-zero"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=n
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4M.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions_4M.csv"
+# no PSRAM on this module (not stated by Waveshare; boot init would abort if absent)
+CONFIG_SPIRAM=n
+# WS2812 on GPIO27 (Waveshare pinout image says GP29 but C5 has only GPIO0-28; their examples use 27), antenna switch GPIO26 (low = onboard, high = external IPEX)
+CONFIG_LEDSTRIP_PIN=27
+CONFIG_ANTENNA_SWITCH_PIN=26
+CONFIG_ANTENNA_EXTERNAL=n

@@ -54,7 +54,7 @@ APP_DESC_OFF = 32           # esp_image_header_t(24) + first segment header(8)
 
 CHANNELS = (5860, 5870, 5880, 5890, 5900, 5910, 5920)   # checkValidChannel() in obu_wifi.cpp
 STATUS_CFG_KEYS = ("nodeid", "channel", "txpower", "sniffmode", "sniffms", "wifims",
-                   "connmode", "loop", "led")
+                   "connmode", "loop", "led", "antenna")
 
 # Native USB-Serial-JTAG only; the CH9102 "UART" port carries the text console, not this protocol.
 ESP_VID = 0x303A
@@ -389,6 +389,22 @@ def tx_status(dev: Device) -> dict | None:
     return _json(p) if t == TX_LOOP_STATUS else None
 
 
+def cmd_antenna(dev: Device, which: str) -> int:
+    """Switch antenna (ext = IPEX connector, int = onboard); persisted on the device."""
+    want = "1" if which == "ext" else "0"
+    got = dev.cfg_set("antenna", want)
+    if got is None:
+        print("setting antenna failed (FW without antenna setting?)")
+        return 1
+    got = got.rstrip("\x00").strip()
+    if got != want:
+        # no antenna-switch pin in this build (e.g. WIFI6-KIT): FW ignores the request
+        print(f"antenna request ignored, device reports {got!r}: no antenna switch on this hardware")
+        return 0
+    print(f"antenna set to {'external' if want == '1' else 'onboard'}")
+    return 0
+
+
 def cmd_monitor(dev: Device, rx: bool, with_cbr: bool, tx: tuple[int, int, int, int, int] | None) -> int:
     """One self-overwriting status line every INTERVAL_S for RX and/or TX until Ctrl-C."""
     frames = 0
@@ -502,6 +518,9 @@ def main() -> int:
     p.add_argument("--chan", type=int, metavar="MHZ", choices=CHANNELS,
                    help=f"tune to channel ({CHANNELS[0]}..{CHANNELS[-1]}, 10 MHz steps); "
                         "stored as autostart channel, device reboots")
+    p.add_argument("--antenna", choices=("ext", "int"),
+                   help="select external (IPEX) or onboard antenna; persisted, no-op on boards without "
+                        "an antenna switch (e.g. ESP32-C5-WIFI6-KIT)")
     p.add_argument("--flash", metavar="BIN",
                    help="FW update with an app image (e.g. cmake-build-esp32c5/obu-esp32-c5.bin); "
                         "reboots and confirms the new FW")
@@ -521,7 +540,7 @@ def main() -> int:
 
     tx_tune = (args.tx_interval, args.tx_burst, args.tx_length, args.tx_power, args.tx_datarate)
     args.tx = args.tx or any(v is not None for v in tx_tune)
-    if not (args.status or args.rx or args.cbr or args.chan or args.flash or args.tx):
+    if not (args.status or args.rx or args.cbr or args.chan or args.antenna or args.flash or args.tx):
         p.print_help()
         return 0
 
@@ -543,6 +562,8 @@ def main() -> int:
             rc = cmd_flash(dev, args.flash)
         if rc == 0 and args.chan:
             rc = cmd_chan(dev, args.chan)
+        if rc == 0 and args.antenna:
+            rc = cmd_antenna(dev, args.antenna)
         if rc == 0 and args.status:
             rc = cmd_status(dev)
         if rc == 0 and (args.rx or args.cbr or args.tx):

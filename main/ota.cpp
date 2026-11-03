@@ -172,7 +172,9 @@ void OtaManager::init()
     httpConfig_.crt_bundle_attach = esp_crt_bundle_attach;
     otaConfig_.http_config = &httpConfig_;
     otaConfig_.bulk_flash_erase = true;
+#if CONFIG_SPIRAM
     otaConfig_.buffer_caps = MALLOC_CAP_SPIRAM;
+#endif
 
     ESP_ERROR_CHECK(esp_event_handler_register(ESP_HTTPS_OTA_EVENT, ESP_EVENT_ANY_ID, onEvent, this));
 

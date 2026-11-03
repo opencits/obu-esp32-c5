@@ -15,7 +15,44 @@ Please make sure to obey all applicable laws and regulations when transmitting i
 
 ## Hardware
 
-Based for an ESP32-C5-WIFI6-KIT devboard.
+Based for an ESP32-C5-WIFI6-KIT devboard (config assumes 8 MB flash and 8 MB PSRAM; Waveshare sells it with 16 or 32 MB flash).
+
+### Waveshare ESP32-C5-Zero ([docs](https://docs.waveshare.com/ESP32-C5-Zero))
+
+Also runs this firmware, with a separate config overlay. Tested: boots, USB protocol (`esp32-test --status`) works,
+LED self-test and idle colour OK. Not yet tested: TX, RX against real traffic, external antenna, free heap.
+
+Differences to the devkit and what the overlay (`sdkconfig.defaults.c5zero`, `partitions_4M.csv`) does about them:
+
+- **4 MB flash**: dual OTA slots of 0x1D0000 each (image is ~0x1AEC10, ~7% free), 256 KB `storage`. `HW_VARIANT=c5-zero`
+  so 8 MB boards and the Zero don't get each other's OTA images.
+- **No PSRAM assumed** (Waveshare doesn't state any): `CONFIG_SPIRAM=n`. With PSRAM boot init enabled the firmware
+  would abort on this board. HTTPS OTA only uses PSRAM buffers when `CONFIG_SPIRAM` is set. Free heap is untested.
+- **WS2812 LED is on GPIO27.** Waveshare's pinout image says "GP29", but the C5 only has GPIO0-28: GPIO29 makes
+  `led_indicator_new_strips_device()` fail in `LedController::init()` and the board boot-loops with
+  `ESP_ERROR_CHECK failed`. Their ESP-IDF/Arduino/MicroPython examples all use 27.
+- **Antenna switch on GPIO26** (low = onboard antenna, high = external IPEX-1). Driven at boot from
+  `CONFIG_ANTENNA_SWITCH_PIN` / `CONFIG_ANTENNA_EXTERNAL` (default: onboard). GPIO26 is also a boot-strapping pin.
+- **Single USB-C = native USB-Serial-JTAG** (`303a:1001`), no UART bridge. The framed data/config channel works
+  as on the devkit. The console/logs stay on UART0 (GPIO11 TX / GPIO12 RX): attach a USB-UART adapter there if
+  you want the console.
+- **Idle LED looks red**: that is the normal orange "sniffing, no BLE" colour (R 0x60, G 0x18) on this LED.
+  Boot self-test order red, green, blue, white confirms GRB order is right.
+
+Build and flash:
+
+```
+. esp-idf/export.sh
+idf.py -B build-c5zero -DSDKCONFIG=sdkconfig.c5zero -DSDKCONFIG_DEFAULTS="sdkconfig;sdkconfig.defaults.c5zero" build
+idf.py -B build-c5zero -DSDKCONFIG=sdkconfig.c5zero -DSDKCONFIG_DEFAULTS="sdkconfig;sdkconfig.defaults.c5zero" -p /dev/ttyACM0 flash
+```
+
+Gotchas:
+- The overlay only applies when `sdkconfig.c5zero` doesn't exist. After editing `sdkconfig.defaults.c5zero`, delete
+  `sdkconfig.c5zero` or the old values stay.
+- `idf.py monitor` must use the same `-B build-c5zero`, otherwise backtraces decode against the wrong ELF.
+- If the port gives `Write timeout` (crashed or wedged firmware), enter download mode: hold BOOT, tap RESET.
+- Don't pipe `idf.py flash` into `head`; SIGPIPE can abort the flash midway.
 
 ## Building with CLion
 

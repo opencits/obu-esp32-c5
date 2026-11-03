@@ -16,6 +16,7 @@
 #include "nvs_flash.h"
 #include "argtable3/argtable3.h"
 
+#include "antenna.h"
 #include "events.h"
 #include "obu_wifi.h"
 
@@ -84,8 +85,10 @@ esp_err_t config_get_led_brightness(uint8_t* led_brightness);
 
 esp_err_t config_set_tx_power(int8_t tx_power);
 esp_err_t config_set_loop(uint8_t loop);
+esp_err_t config_get_antenna(uint8_t* antenna);
+esp_err_t config_set_antenna(uint8_t antenna);
 
-constexpr size_t CONFIG_KEY_COUNT = CONFIG_INDEX_WIFI_LOOP + 1;
+constexpr size_t CONFIG_KEY_COUNT = CONFIG_INDEX_ANTENNA + 1;
 
 // Filled by index so entries can't drift out of sync with config_index_t order.
 const std::array<ConfigKey, CONFIG_KEY_COUNT> config_keys = []
@@ -125,6 +128,8 @@ const std::array<ConfigKey, CONFIG_KEY_COUNT> config_keys = []
     k[CONFIG_INDEX_WIFI_TX_POWER] = {
         "txpower", NVS_TYPE_I8, 0, nullptr, erase(config_set_tx_power)};
     k[CONFIG_INDEX_WIFI_LOOP] = {"loop", NVS_TYPE_U8, 0, nullptr, erase(config_set_loop)};
+    k[CONFIG_INDEX_ANTENNA] = {
+        "antenna", NVS_TYPE_U8, 0, erase(config_get_antenna), erase(config_set_antenna)};
     return k;
 }();
 
@@ -264,6 +269,42 @@ esp_err_t config_set_loop(uint8_t loop)
 {
     WifiController::instance().setLoopback(loop != 0);
     return nvs_set_u8(handle, config_keys[CONFIG_INDEX_WIFI_LOOP].name, loop);
+}
+
+/* Without a switch pin this is a no-op: nothing is stored, so reads stay 0 (onboard). */
+esp_err_t config_get_antenna(uint8_t* antenna)
+{
+    if (!antenna_available())
+    {
+        *antenna = 0;
+        return ESP_OK;
+    }
+    uint8_t out;
+    esp_err_t res = nvs_get_u8(handle, "antenna", &out);
+    if (res != ESP_OK)
+    {
+        if (res != ESP_ERR_NVS_NOT_FOUND)
+            ESP_LOGE(TAG, "nvs_get_u8 failed: %s", esp_err_to_name(res));
+#ifdef CONFIG_ANTENNA_EXTERNAL
+        out = 1;
+#else
+        out = 0;
+#endif
+    }
+    *antenna = out;
+    return ESP_OK;
+}
+
+esp_err_t config_set_antenna(uint8_t antenna)
+{
+    if (antenna > 1)
+        return ESP_ERR_INVALID_ARG;
+    if (!antenna_available())
+        return ESP_OK;
+    esp_err_t err = antenna_apply(antenna != 0);
+    if (err != ESP_OK)
+        return err;
+    return nvs_set_u8(handle, "antenna", antenna);
 }
 
 } // namespace

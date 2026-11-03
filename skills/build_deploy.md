@@ -69,6 +69,17 @@ esptool --chip esp32c5 -p /dev/ttyACM0 -b 921600 --before=default-reset --after=
 
 Dual OTA app slots (`ota_0`/`ota_1`, 0x370000 each) for `idf.py app-flash`/OTA updates, plus a `storage` FAT region (console command history only — SD card, if present, is a separate device at `/sdcard`, not this partition).
 
+## Waveshare ESP32-C5-Zero (4 MB, no PSRAM)
+
+Overlay `sdkconfig.defaults.c5zero` on the committed `sdkconfig`; separate build dir + generated config so the 8 MB setup stays untouched:
+
+```
+idf.py -B build-c5zero -DSDKCONFIG=sdkconfig.c5zero -DSDKCONFIG_DEFAULTS="sdkconfig;sdkconfig.defaults.c5zero" build
+idf.py -B build-c5zero -DSDKCONFIG=sdkconfig.c5zero -p /dev/ttyACM0 flash
+```
+
+`partitions_4M.csv`: ota slots 0x1D0000 each (image ~0x1AEC10, ~7% free), storage 0x40000. `HW_VARIANT=c5-zero`. LED GPIO27, antenna switch GPIO26 (`ANTENNA_EXTERNAL` selects IPEX; default onboard). Defaults only apply when `sdkconfig.c5zero` doesn't exist: delete it after editing the overlay. Waveshare's pinout image says LED=GP29 (invalid, C5 has GPIO0-28); their examples use 27. Idle LED is orange (looks red). USB-C is native USB-Serial-JTAG (303a:1001); console stays on UART0 (GPIO11/12, needs an external adapter).
+
 ## CLion
 
 See `.clion-idf-env.sh` (gitignored, machine-local) for the CLion toolchain "Environment file" — `esp-idf/export.sh` alone does not reliably propagate `PATH` (toolchain bin dirs) into CLion's CMake invocation; the wrapper hardcodes the resolved values instead. Regenerate its contents by running `. esp-idf/export.sh` in a terminal and copying the new `export` lines if you upgrade the ESP-IDF toolchain version.

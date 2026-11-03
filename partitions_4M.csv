@@ -1,0 +1,8 @@
+# Name,   Type, SubType,   Offset,     Size,     Flags
+# 4 MB flash (Waveshare ESP32-C5-Zero). Slots are ~1.8 MB: current image is ~1.68 MB, keep headroom in mind.
+nvs,      data, nvs,       0x9000,  0x14000,
+phy_init, data, phy,      0x1d000,   0x1000,
+otadata,  data, ota,      0x1e000,   0x2000,
+ota_0,    app,  ota_0,    0x20000, 0x1D0000,
+ota_1,    app,  ota_1,   0x1F0000, 0x1D0000,
+storage,  data, fat,     0x3C0000,  0x40000,

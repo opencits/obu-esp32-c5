@@ -14,6 +14,7 @@
 #include "esp_vfs_fat.h"
 #include "esp_wifi.h"
 
+#include "antenna.h"
 #include "cmd_sniffer.h"
 #include "cmd_tx.h"
 
@@ -175,6 +176,8 @@ extern "C" void app_main(void)
     esp_timer_init();
 
     config_init();
+
+    antenna_init();
 
     LedController::instance().init();
 

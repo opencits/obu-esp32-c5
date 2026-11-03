@@ -193,6 +193,7 @@ static int cfg_key_to_index(const char *key)
     if (!strcmp(key, "wifims"))    return CONFIG_INDEX_WIFI_MS;
     if (!strcmp(key, "txpower"))   return CONFIG_INDEX_WIFI_TX_POWER;
     if (!strcmp(key, "loop"))      return CONFIG_INDEX_WIFI_LOOP;
+    if (!strcmp(key, "antenna"))   return CONFIG_INDEX_ANTENNA;
 
     return -1;
 }
@@ -200,7 +201,7 @@ static int cfg_key_to_index(const char *key)
 static bool is_u8_key(const char *key)
 {
     return !strcmp(key,"wifiopen") || !strcmp(key,"connmode") || !strcmp(key,"sniffmode") ||
-           !strcmp(key,"led") || !strcmp(key,"loop");
+           !strcmp(key,"led") || !strcmp(key,"loop") || !strcmp(key,"antenna");
 }
 static bool is_u32_key(const char *key)
 {

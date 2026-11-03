@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
         "main.cpp"
+        "antenna.cpp"
         "cmd_sniffer.cpp"
         "cmd_tx.cpp"
         "config.cpp"

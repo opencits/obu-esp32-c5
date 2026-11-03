@@ -36,7 +36,8 @@ typedef enum {
     CONFIG_INDEX_SNIFF_MS,     /* u32: sniff window ms  (default 10000) */
     CONFIG_INDEX_WIFI_MS,      /* u32: WiFi window ms   (default 2000)  */
     CONFIG_INDEX_WIFI_TX_POWER,
-    CONFIG_INDEX_WIFI_LOOP     /* u8: 1 = loop back transmitted frames as if received */
+    CONFIG_INDEX_WIFI_LOOP,    /* u8: 1 = loop back transmitted frames as if received */
+    CONFIG_INDEX_ANTENNA       /* u8: 0=onboard 1=external; only acted on if an antenna switch pin exists */
 } config_index_t;
 
 #define CONFIG_WIFI_SSID_BUFFER_SIZE  33

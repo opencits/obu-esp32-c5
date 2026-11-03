@@ -1,4 +1,6 @@
 /build/
+/build-*/
+/sdkconfig.c5zero*
 /managed_components/
 /.qtcreator/
 /.clion-idf-env.sh

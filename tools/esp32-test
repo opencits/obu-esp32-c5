@@ -68,7 +68,7 @@ class Device:
         self.ser: serial.Serial | None = None
         self.buf = bytearray()
         self.seq = 1
-        self.on_rx = None       # callback(frame_len) for FRAME_RX
+        self.on_rx = None       # callback(frame_len, rssi_dbm) for FRAME_RX
         self.on_cbr = None      # callback(payload) for CBR_IND
         self.on_pong = None     # callback(dict) for PONG
 
@@ -134,7 +134,9 @@ class Device:
             del self.buf[:total]
             if ftype == FRAME_RX:
                 if self.on_rx:
-                    self.on_rx(max(0, len(payload) - COMM_FRAME_HDR_LEN))
+                    # CommFrameHeader: u16 channel, u16 rate, then int8 rssi_power (dBm)
+                    rssi = struct.unpack_from("b", payload, 4)[0] if len(payload) >= 5 else 0
+                    self.on_rx(max(0, len(payload) - COMM_FRAME_HDR_LEN), rssi)
             elif ftype == CBR_IND_FRAME and self.on_cbr:
                 self.on_cbr(payload)
             elif ftype == PONG and self.on_pong:
@@ -409,9 +411,17 @@ def cmd_monitor(dev: Device, rx: bool, with_cbr: bool, tx: tuple[int, int, int, 
     """One self-overwriting status line every INTERVAL_S for RX and/or TX until Ctrl-C."""
     frames = 0
     nbytes = 0
+    rssi_min = rssi_max = rssi_sum = 0
 
-    def on_rx(n):
-        nonlocal frames, nbytes
+    def on_rx(n, rssi):
+        nonlocal frames, nbytes, rssi_min, rssi_max, rssi_sum
+        if frames == 0:
+            rssi_min = rssi_max = rssi
+            rssi_sum = 0
+        else:
+            rssi_min = min(rssi_min, rssi)
+            rssi_max = max(rssi_max, rssi)
+        rssi_sum += rssi
         frames += 1
         nbytes += n
 
@@ -437,6 +447,10 @@ def cmd_monitor(dev: Device, rx: bool, with_cbr: bool, tx: tuple[int, int, int, 
             parts = []
             if rx:
                 parts.append(f"RX: {frames / dt:7.1f} fps {nbytes / dt:9.0f} B/s")
+                if frames:
+                    parts.append(f"RSSI {rssi_min}/{rssi_sum / frames:.0f}/{rssi_max}")
+                else:
+                    parts.append("RSSI: n/a")
                 frames = nbytes = 0
                 if with_cbr:
                     cbr = dev.cbr_read()

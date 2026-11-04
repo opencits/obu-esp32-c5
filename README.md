@@ -17,6 +17,18 @@ Please make sure to obey all applicable laws and regulations when transmitting i
 
 Based for an ESP32-C5-WIFI6-KIT devboard (config assumes 8 MB flash and 8 MB PSRAM; Waveshare sells it with 16 or 32 MB flash).
 
+Three supported boards, switched with `tools/idf-variant` (wraps `idf.py` with the per-board build dir, generated
+sdkconfig and overlay; needs `. esp-idf/export.sh`):
+
+| Board | Command | Flash / PSRAM | `HW_VARIANT` |
+|---|---|---|---|
+| Waveshare ESP32-C5-WIFI6-KIT | `tools/idf-variant kit build` | 8 MB / 8 MB | `custom` (committed config) |
+| Waveshare ESP32-C5-Zero | `tools/idf-variant zero build` | 4 MB / none | `c5-zero` |
+| Seeed XIAO ESP32-C5 | `tools/idf-variant xiao build` | 8 MB / 8 MB | `xiao-c5` |
+
+Any `idf.py` command works after the variant, e.g. `tools/idf-variant xiao -p /dev/ttyACM0 flash`. `--reset` deletes
+the generated sdkconfig so overlay edits apply; `--print` shows the `idf.py` arguments.
+
 ### Waveshare ESP32-C5-Zero ([docs](https://docs.waveshare.com/ESP32-C5-Zero))
 
 Also runs this firmware, with a separate config overlay. Tested: boots, USB protocol (`esp32-test --status`) works,
@@ -39,7 +51,7 @@ Differences to the devkit and what the overlay (`sdkconfig.defaults.c5zero`, `pa
 - **Idle LED looks red**: that is the normal orange "sniffing, no BLE" colour (R 0x60, G 0x18) on this LED.
   Boot self-test order red, green, blue, white confirms GRB order is right.
 
-Build and flash:
+Build and flash (or `tools/idf-variant zero ...`):
 
 ```
 . esp-idf/export.sh
@@ -53,6 +65,22 @@ Gotchas:
 - `idf.py monitor` must use the same `-B build-c5zero`, otherwise backtraces decode against the wrong ELF.
 - If the port gives `Write timeout` (crashed or wedged firmware), enter download mode: hold BOOT, tap RESET.
 - Don't pipe `idf.py flash` into `head`; SIGPIPE can abort the flash midway.
+
+### Seeed XIAO ESP32-C5 ([wiki](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/))
+
+Overlay `sdkconfig.defaults.xiao`, build dir `build-xiao/`, generated config `sdkconfig.xiao`. Detected over USB
+(`esptool flash-id`): ESP32-C5HR8 v1.0, 8 MB flash, 8 MB embedded PSRAM, USB-Serial/JTAG (`303a:1001`). Not yet
+tested: firmware boot, TX/RX, antenna.
+
+Differences to the devkit/Zero:
+
+- **Same memory as the devkit**: the 8 MB partition table and PSRAM settings are unchanged; only `HW_VARIANT=xiao-c5`
+  differs, so OTA images are not shared with other boards.
+- **User LED is a plain yellow LED on GPIO27**, not a WS2812. The overlay points `LEDSTRIP_PIN` there, but `led.cpp`
+  drives it as a WS2812 strip, so colours do not work yet (polarity unverified).
+- **No antenna switch**: U.FL connector only per Seeed's wiki. GPIO26 is the battery-measure enable, so
+  `ANTENNA_SWITCH_PIN` stays -1 (the "antenna" setting is a no-op).
+- GPIO28 is the BOOT button; console UART0 is GPIO11/12 (D6/D7), as on the other boards.
 
 ## Building with CLion
 

@@ -80,6 +80,10 @@ idf.py -B build-c5zero -DSDKCONFIG=sdkconfig.c5zero -p /dev/ttyACM0 flash
 
 `partitions_4M.csv`: ota slots 0x1D0000 each (image ~0x1AEC10, ~7% free), storage 0x40000. `HW_VARIANT=c5-zero`. LED GPIO27, antenna switch GPIO26 (`ANTENNA_EXTERNAL` selects IPEX; default onboard). Defaults only apply when `sdkconfig.c5zero` doesn't exist: delete it after editing the overlay. Waveshare's pinout image says LED=GP29 (invalid, C5 has GPIO0-28); their examples use 27. Idle LED is orange (looks red). USB-C is native USB-Serial-JTAG (303a:1001); console stays on UART0 (GPIO11/12, needs an external adapter).
 
+## Variant switcher
+
+`tools/idf-variant <kit|zero|xiao> [--reset] <idf.py args>` wraps the per-variant `-B`/`-DSDKCONFIG`/`-DSDKCONFIG_DEFAULTS` (e.g. `tools/idf-variant xiao -p /dev/ttyACM0 flash`). `--reset` deletes the generated sdkconfig so overlay edits apply; `--print` shows the args. `kit` = committed sdkconfig, default build dir. `xiao` = Seeed XIAO ESP32-C5 (8 MB + 8 MB PSRAM, `HW_VARIANT=xiao-c5`, `sdkconfig.defaults.xiao`, `build-xiao/`); its user LED is a plain GPIO27 LED, not WS2812, and GPIO26 is not an antenna switch.
+
 ## CLion
 
 See `.clion-idf-env.sh` (gitignored, machine-local) for the CLion toolchain "Environment file" — `esp-idf/export.sh` alone does not reliably propagate `PATH` (toolchain bin dirs) into CLion's CMake invocation; the wrapper hardcodes the resolved values instead. Regenerate its contents by running `. esp-idf/export.sh` in a terminal and copying the new `export` lines if you upgrade the ESP-IDF toolchain version.

@@ -1,0 +1,7 @@
+# Seeed XIAO ESP32-C5 overlay on top of the repo's full sdkconfig (8 MB flash + 8 MB PSRAM, same as the KIT).
+# Build: tools/idf-variant xiao build
+CONFIG_HW_VARIANT="xiao-c5"
+# User LED is a plain yellow LED on GPIO27, not a WS2812: led.cpp's strip driver has no useful effect on it.
+CONFIG_LEDSTRIP_PIN=27
+# GPIO26 is the battery-measure enable on this board, not an antenna switch: keep unset.
+CONFIG_ANTENNA_SWITCH_PIN=-1

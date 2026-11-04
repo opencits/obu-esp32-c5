@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Run idf.py for one of the known HW variants with the right build dir, generated sdkconfig and overlay.
+# Usage: tools/idf-variant <kit|zero|xiao> [--reset] [idf.py args...]   e.g. tools/idf-variant xiao build
+#        tools/idf-variant <variant> --print    show the idf.py arguments only
+# Needs the esp-idf environment (. esp-idf/export.sh).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+usage() { sed -n '2,5p' "$0" | sed 's/^# \?//'; exit "${1:-1}"; }
+[ $# -ge 1 ] || usage
+variant=$1; shift
+
+case "$variant" in
+  kit)  args=() ;;  # committed sdkconfig, default build dir (CMakeUserPresets.json or build/)
+  zero) args=(-B build-c5zero -DSDKCONFIG=sdkconfig.c5zero -DSDKCONFIG_DEFAULTS="sdkconfig;sdkconfig.defaults.c5zero") ;;
+  xiao) args=(-B build-xiao -DSDKCONFIG=sdkconfig.xiao -DSDKCONFIG_DEFAULTS="sdkconfig;sdkconfig.defaults.xiao") ;;
+  -h|--help) usage 0 ;;
+  *) echo "unknown variant '$variant' (kit|zero|xiao)" >&2; exit 1 ;;
+esac
+
+# Overlay defaults only apply when the generated sdkconfig doesn't exist yet.
+if [ "${1:-}" = "--reset" ]; then
+  shift
+  [ "$variant" = kit ] && { echo "--reset not supported for kit (committed sdkconfig)" >&2; exit 1; }
+  for a in "${args[@]}"; do case "$a" in -DSDKCONFIG=*) rm -fv "${a#-DSDKCONFIG=}" ;; esac; done
+fi
+
+if [ "${1:-}" = "--print" ]; then echo "idf.py ${args[*]}"; exit 0; fi
+command -v idf.py >/dev/null || { echo "idf.py not found: run '. esp-idf/export.sh' first" >&2; exit 1; }
+[ $# -ge 1 ] || { echo "no idf.py command given" >&2; exit 1; }
+exec idf.py "${args[@]}" "$@"
